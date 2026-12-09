@@ -1,6 +1,7 @@
 # Extension 11 — free-energy extensivity study
 
-_Waade et al. 2025 §4.1 open question: is a group's variational free energy `F` the
+_Waade et al. 2025 (§4, "Applications and Extensions"), an outstanding question: is a
+group's variational free energy `F` the
 sum of its members' individual `F`s under a group-level generative model?
 Reproduce-side study (`crates/reproduce/src/bin/extension11.rs`); the AIF engine is
 unchanged. Since the seed-threading work (issue #2) the study is fully deterministic
@@ -56,7 +57,7 @@ Run: `cargo run --release -p reproduce --bin extension11` (~5 s).
 
 ## Interpretation
 
-**Answer to the §4.1 question: group `F` is NOT the sum of individual `F`s — strict
+**Answer to the paper's question: group `F` is NOT the sum of individual `F`s — strict
 extensivity fails by ~n — but the group is essentially _intensive_, tracking a typical
 individual.**
 

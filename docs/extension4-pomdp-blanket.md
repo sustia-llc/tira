@@ -1,6 +1,7 @@
 # Extension 4 — active-inference sensory and active agents
 
-_Waade et al. 2025 §4.1 suggests replacing the group's rule-based `CopyAgent`
+_Waade et al. 2025 (§4, "Applications and Extensions") suggests replacing the group's
+rule-based `CopyAgent`
 (sensory) and `VotingAgent` (active) slots with proper active-inference agents.
 This study installs both — enabled by the #39 trait-object groundwork
 (`GroupAgent`'s generic slots) — and measures what changes at the blanket level.

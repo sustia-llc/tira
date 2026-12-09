@@ -1,8 +1,8 @@
 # Extension 6 — topology-mediated voting
 
-_Waade et al. 2025 §4.1 asks what happens when only some internal agents
-communicate directly with the active agent and the others reach it through
-intermediaries. This study routes the members' outputs through a
+_Waade et al. 2025 (§4, "Applications and Extensions") names, as a change of interest,
+a network structure "where only a subset of internal agents pass their actions directly
+on to the active agents". This study routes the members' outputs through a
 member-indexed `Topology` before the active slot aggregates them — the
 `Topology` + `RoutedAggregator` engine half of #46 (`aif-v0.14.0`, default
 build, no channel) — and recovers the group's α against the paper's

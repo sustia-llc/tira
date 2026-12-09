@@ -1,6 +1,7 @@
 # Extension 2 — multi-parameter (joint) MCMC recovery
 
-_CLAUDE.md extension 2 / issues #29 + #30 (paper §4.1): joint MCMC recovery of parameters
+_CLAUDE.md extension 2 / issues #29 + #30 (Waade et al. 2025, §4 "Applications and
+Extensions"): joint MCMC recovery of parameters
 beyond α, run under **two matched sampler arms**. Reproduce-side study
 (`crates/reproduce/src/bin/extension2.rs`); the AIF engine is unchanged (the #30 kernel
 extension lives in `reproduce`). Fully deterministic (master seed `0xE2_2026`, per-rep

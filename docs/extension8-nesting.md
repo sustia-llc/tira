@@ -1,7 +1,9 @@
 # Extension 8 — greater-than-two-scale nesting
 
-_Waade et al. 2025 §4.1 asks whether the paper's parameter-recovery method works
-recursively across scales. This study nests groups inside a meta-group —
+_Waade et al. 2025 (§4, "Applications and Extensions") says that its setup "lends itself
+easily to greater-than-two-scales simulations". This study asks whether the paper's
+parameter-recovery method works recursively across scales: it nests groups inside a
+meta-group —
 enabled by `InternalAgent for GroupAgent` (#41 groundwork, closing the #39
 deferral) — and recovers α at both scales against a flat group of the same
 headcount. Reproduce-side study (`crates/reproduce/src/ext8.rs` +
@@ -63,7 +65,7 @@ Run: `cargo run --release -p reproduce --bin extension8` (~70 s on 12 cores).
    probabilistic nesting — 0.48–0.53 across 4×4 / 2×8 / 8×2 on both fixtures
    (ratio vs flat 0.95–1.06, pinned within (0.75, 1.30)) — and the inner-group
    αs recover 0.495–0.508 (pinned within ±0.10 of truth). The paper's method
-   applies unchanged, recursively, at both scales: the answer to §4.1's
+   applies unchanged, recursively, at both scales: the answer to this study's
    question is yes.
 2. **Nesting shape does not move recovered α at fixed headcount.** Wide-shallow
    (8×2) and narrow-deep (2×8) land where 4×4 lands. The extra aggregation
