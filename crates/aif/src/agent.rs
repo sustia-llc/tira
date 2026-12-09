@@ -4261,16 +4261,17 @@ mod tests {
             agent.act_multi(&[1, 1])?;
         }
 
-        for m in 0..2 {
+        assert_eq!(agent.a.len(), 2, "the fixture has two modalities");
+        for (m, a_m) in agent.a.iter().enumerate().take(2) {
             for col in 0..2 {
-                let col_sum = agent.a[m][(0, col)] + agent.a[m][(1, col)];
+                let col_sum = a_m[(0, col)] + a_m[(1, col)];
                 assert_relative_eq!(col_sum, 1.0, epsilon = 1e-9);
                 assert!(
-                    agent.a[m][(1, col)] > 0.6,
+                    a_m[(1, col)] > 0.6,
                     "A[{m}] row 1 col {col} should rise well above 0.5: {}",
-                    agent.a[m][(1, col)]
+                    a_m[(1, col)]
                 );
-                assert!(agent.a[m][(0, col)] < 0.4);
+                assert!(a_m[(0, col)] < 0.4);
             }
         }
         Ok(())
@@ -6696,12 +6697,12 @@ mod tests {
             "γ must evolve off its prior: {}",
             agent.gamma()
         );
-        assert!(!agent.gamma_trajectory().is_empty());
+        assert_ne!(agent.gamma_trajectory(), []);
 
         agent.reset_window();
         assert_relative_eq!(agent.beta().expect("dynamics on"), 1.0, epsilon = 1e-12);
         assert_relative_eq!(agent.gamma(), 1.0, epsilon = 1e-12);
-        assert!(agent.gamma_trajectory().is_empty());
+        assert_eq!(agent.gamma_trajectory(), []);
 
         // Reusable after reset.
         agent.action_probabilities(1);
@@ -6868,14 +6869,14 @@ mod tests {
             false,
         )?;
         assert!(agent.beta().is_none());
-        assert!(agent.gamma_trajectory().is_empty());
+        assert_eq!(agent.gamma_trajectory(), []);
         agent.reseed(3);
         for _ in 0..5 {
             agent.act(1)?;
         }
         assert_relative_eq!(agent.gamma(), 16.0, epsilon = 1e-15);
         assert!(agent.beta().is_none());
-        assert!(agent.gamma_trajectory().is_empty());
+        assert_eq!(agent.gamma_trajectory(), []);
         Ok(())
     }
 
