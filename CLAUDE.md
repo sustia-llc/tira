@@ -35,10 +35,10 @@ is topology-invariant, CW routing is the identity for identical members), **11**
 Now a **Cargo workspace** (`crates/aif` engine + `crates/reproduce` harness) serving as
 the reference active-inference engine for the koalisi coalition runtime, which consumes
 the coalition-value primitive `competence_efe` and, since koalisi's K4-v3 arm, builds a
-multi-modality `GenerativeModel` directly (koalisi pins git tag `aif-v0.14.0`; the
+multi-modality `GenerativeModel` directly (koalisi pins git tag `aif-v0.15.0`; the
 current release is **`aif-v0.15.0`, cut 2026-09-28** — #57 the per-policy EFE read
 `policy_efe()` / `PolicyEfe`, additive, `rust-version` raised to 1.93.0 to align with
-koalisi; koalisi needs no re-pin. Previous: **`aif-v0.14.0`, cut 2026-09-16** — #46 topology-mediated voting
+koalisi. Previous: **`aif-v0.14.0`, cut 2026-09-16** — #46 topology-mediated voting
 (`Topology` + `RoutedAggregator`, default build), the arm of koalisi's `K7-1`
 registration (koalisi #90), additive, and the first tag to declare `rust-version`
 (1.89, measured). Previous: **`aif-v0.13.0`, cut 2026-08-08** — #53 the deterministic
@@ -351,7 +351,7 @@ messages have no decision effect); the channel-crate evaluation has no workload 
 that variant exists. `petgraph` was not added. The adjacency is member-indexed, so a
 roster mutation (ext-9 / #48) must re-key it.
 
-### 7. Game-theoretic inter-group competition (#47 — filed, unscheduled)
+### 7. Game-theoretic inter-group competition (#47 — closed as not planned)
 Two GroupAgents facing each other in a competitive environment (e.g., prisoner's dilemma,
 coordination games). Each group is a Markov-blanketed collective; the environment is another
 group. Tests whether group-level game-theoretic behavior emerges from individual agent dynamics.
@@ -383,7 +383,7 @@ moves up; `VotingAgent::reseed` added), `crates/reproduce/src/ext8.rs`
 `crates/reproduce/src/bin/extension8.rs` (master seed `0xE8_2026`, 5 cells × 2 fixtures ×
 30 reps).
 
-### 9. Dynamically emerging Markov blankets (#48 — filed, unscheduled)
+### 9. Dynamically emerging Markov blankets (#48 — closed as not planned)
 Current implementation uses a fixed blanket structure. The paper mentions simulations where
 blankets emerge dynamically (primordial soup, ant colonies, fish schools). Would require
 agents to join/leave the group based on some proximity or synchrony criterion.
@@ -391,7 +391,7 @@ agents to join/leave the group based on some proximity or synchrony criterion.
 **Where**: `GroupAgent` would need dynamic add/remove of internal agents, and a criterion
 function for blanket membership. Substantial architectural change.
 
-### 10. Evolutionary selection (#49 — filed, unscheduled)
+### 10. Evolutionary selection (#49 — closed as not planned)
 Apply evolutionary algorithms at individual and/or group level. Test the paper's hypothesis
 that group-level selection pressure fosters altruistic individual preferences, while
 individual-level selection fosters self-oriented preferences.
@@ -422,7 +422,7 @@ own sampled arm) and replays the recovered (obs, action) blanket stream through 
 canonical `POMDPAgent` (group F, conditioning on the group action). F is α-independent
 (belief path is α-free), so the recovered α is reported for completeness only.
 
-### 12. Continuous state-space models (#50 — filed, unscheduled)
+### 12. Continuous state-space models (#50 — closed as not planned)
 Move beyond discrete POMDP to continuous generalized coordinates. Would enable modeling
 spatial dynamics (fish schools, cell migration) where the group-level Markov blanket
 involves continuous position/velocity states.
