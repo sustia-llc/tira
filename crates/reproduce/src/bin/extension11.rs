@@ -1,6 +1,6 @@
-//! Extension 11 — free-energy extensivity study (Waade et al. 2025, §4.1 open
-//! question): is a group's variational free energy `F` the sum of its members'
-//! individual `F`s under a group-level generative model?
+//! Extension 11 — free-energy extensivity study (Waade et al. 2025, §4 "Applications
+//! and Extensions", an outstanding question): is a group's variational free energy `F`
+//! the sum of its members' individual `F`s under a group-level generative model?
 //!
 //! This is a **study**: the deliverable is the measured relationship, whatever it
 //! is. Nothing is tuned toward a hoped-for answer.
@@ -205,8 +205,9 @@ fn print_report(results: &[CellResult]) {
     println!("# Extension 11 — free-energy extensivity study");
     println!();
     println!(
-        "_Waade et al. 2025 §4.1: is group `F` the sum of individual `F`s under a \
-         group-level generative model? Reproduce-side study; the AIF engine is unchanged._"
+        "_Waade et al. 2025 (§4, \"Applications and Extensions\"): is group `F` the sum of \
+         individual `F`s under a group-level generative model? Reproduce-side study; the \
+         AIF engine is unchanged._"
     );
     println!();
     println!("## Protocol");

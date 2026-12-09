@@ -1,11 +1,13 @@
-//! Extension 8 — greater-than-two-scale nesting (Waade et al. 2025 §4.1; issue #41).
+//! Extension 8 — greater-than-two-scale nesting (Waade et al. 2025, §4 "Applications
+//! and Extensions"; issue #41).
 //!
 //! The paper's construction has exactly two scales: internal [`POMDPAgent`]s inside
-//! one [`GroupAgent`]. §4.1 asks whether the parameter-recovery method works
-//! **recursively** — a meta group whose members are themselves groups. The #41
-//! Phase-1 groundwork made that expressible (`impl InternalAgent for GroupAgent`);
-//! this module supplies the study's construction and the instrumented runner it
-//! needs.
+//! one [`GroupAgent`]. §4 says that the setup "lends itself easily to
+//! greater-than-two-scales simulations"; this study asks whether the
+//! parameter-recovery method works **recursively** — a meta group whose members are
+//! themselves groups. The #41 Phase-1 groundwork made that expressible
+//! (`impl InternalAgent for GroupAgent`); this module supplies the study's
+//! construction and the instrumented runner it needs.
 //!
 //! - [`inner_group_seed`] — the collision-free nesting seed scheme.
 //! - [`build_ext8_group`] — one flat group (also each inner group).

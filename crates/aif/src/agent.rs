@@ -209,7 +209,7 @@ pub enum StateInference {
 /// not. Opt-in via [`AgentParams::precision_dynamics`]; requires
 /// [`StateInference::MarginalMessagePassing`] and is meaningful only for
 /// multi-step policies (`policy_depth > 1`), since one-step policies reset each
-/// timestep and leave `γ` at its prior (paper §2.1, "shallow" policies).
+/// timestep and leave `γ` at its prior (Smith, Friston & Whyte 2022, §2.1, "shallow" policies).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct PrecisionDynamics {
     /// Prior rate `β₀` of the gamma prior on `γ` (`γ₀ = 1/β₀`). Paper default 1.0.
@@ -258,17 +258,18 @@ pub struct AgentParams {
     pub policy_depth: usize,
     /// Enable A-matrix (pA) learning.
     pub learn_a: bool,
-    /// Enable B-matrix (pB) transition-model learning (Smith Eq. 36/37).
+    /// Enable B-matrix (pB) transition-model learning (the form of Smith Eq. 37, which
+    /// §4.2 extends to B: "Analogous update rules apply").
     pub learn_b: bool,
     /// Enable D-vector (pD) initial-state-prior learning (Smith Eq. 34).
     pub learn_d: bool,
     /// Enable E-vector (pE) policy-prior learning.
     pub learn_e: bool,
-    /// Learning rate `η ∈ (0, 1]` (Smith Eq. 34/36): the fraction of the new
+    /// Learning rate `η ∈ (0, 1]` (Smith Eq. 34 and Eq. 37): the fraction of the new
     /// coincidence count folded into every Dirichlet update. `1.0` reproduces
     /// full "add-one" counting.
     pub eta: f64,
-    /// Forgetting rate `ω ∈ (0, 1]` (Smith Eq. 34/36). Applied **per step**
+    /// Forgetting rate `ω ∈ (0, 1]` (Smith Eq. 34 and Eq. 37). Applied **per step**
     /// (pymdp convention), not per trial as the paper's `_{trial}` subscript
     /// suggests — a deliberate deviation so within-trial multi-step learning
     /// decays consistently. `1.0` is no forgetting and, with `η = 1`, is
@@ -281,8 +282,9 @@ pub struct AgentParams {
     pub use_param_info_gain: bool,
     /// Enable the B-novelty (transition-model parameter information gain) term in
     /// expected free energy. Convention-pinned to pymdp's `calc_pB_info_gain`: the
-    /// paper gives no explicit B form (Smith et al. 2022, L1057, only notes "similar
-    /// terms can be added" for B). Built from `pB`, so it requires `learn_b`.
+    /// paper gives no explicit B form (Smith et al. 2022, §4.2, after Eq. 40, only notes
+    /// that "similar terms can also be added to the EFE" for the other matrices). Built
+    /// from `pB`, so it requires `learn_b`.
     ///
     /// Deliberately a **separate** flag from
     /// [`use_param_info_gain`](Self::use_param_info_gain): pymdp gates A- and
@@ -756,7 +758,7 @@ impl POMDPAgent {
     #[allow(clippy::too_many_lines)]
     // `pa`/`pb`/`pd`/`pe` and their `*_start` snapshots are the paper's Dirichlet
     // parameter names (pA/pB/pD/pE). The similarity is the notation, and disambiguating
-    // it would sever the link to Eq. 34/36.
+    // it would sever the link to Smith Eq. 34 and Eq. 37.
     #[allow(clippy::similar_names)]
     pub fn from_model(model: GenerativeModel, params: AgentParams) -> Result<Self, AifError> {
         let GenerativeModel { mut a, mut b, c, d } = model;
@@ -1772,8 +1774,8 @@ impl POMDPAgent {
     /// caches reflects the post-update model. In the learning case `belief_step`
     /// already ran the shared `mmp_infer`, so the Dirichlet updates consumed the
     /// shared smoothed trajectory — not the Bayesian model average, which does not
-    /// exist until this loop produces `q(π)` (a documented deviation from SPM's
-    /// end-of-trial BMA-based learning, L930).
+    /// exist until this loop produces `q(π)` (SPM's end-of-trial state posteriors are
+    /// Bayesian model averages: Smith Table 3, row `MDP.X`).
     ///
     /// Runs a per-policy extended smoother (one inference pass), rolls each policy's
     /// neg-G from its own smoothed current-node belief, iterates the `β`/`γ` loop to
@@ -1865,7 +1867,7 @@ impl POMDPAgent {
         -p_o.max(LN_FLOOR).ln()
     }
 
-    /// Update pA concentration parameters per modality (Smith Eq. 36/37) and
+    /// Update pA concentration parameters per modality (Smith Eq. 37) and
     /// recompute each A[m] (column-normalized) from the posterior.
     ///
     /// Per modality: decay the whole matrix by the forgetting rate
@@ -1910,7 +1912,8 @@ impl POMDPAgent {
     }
 
     /// Update pB transition-model concentrations for the taken control
-    /// (Smith Eq. 36/37) and recompute the affected `B[f][u]` columns.
+    /// (the form of Smith Eq. 37, which §4.2 extends to B: "Analogous update rules apply")
+    /// and recompute the affected `B[f][u]` columns.
     ///
     /// For each factor `f`, decay every control `pb[f][u] *= ω`, then add the
     /// state-transition coincidence count to the taken control:
@@ -2571,8 +2574,8 @@ impl POMDPAgent {
     ///   per-policy extended smoother) and this is the true `q(π)`-weighted sum.
     ///
     /// Surfaces Smith et al. (2022) Eq. 11/19. See the paper's free-energy
-    /// extensivity discussion (Waade et al. §4.1, extension 11) for the intended
-    /// group-vs-individual comparison this enables.
+    /// extensivity discussion (Waade et al. 2025, §4 "Applications and Extensions";
+    /// extension 11) for the intended group-vs-individual comparison this enables.
     #[must_use]
     pub fn variational_free_energy(&self) -> f64 {
         match self.state_inference {
@@ -4261,16 +4264,17 @@ mod tests {
             agent.act_multi(&[1, 1])?;
         }
 
-        for m in 0..2 {
+        assert_eq!(agent.a.len(), 2, "the fixture has two modalities");
+        for (m, a_m) in agent.a.iter().enumerate().take(2) {
             for col in 0..2 {
-                let col_sum = agent.a[m][(0, col)] + agent.a[m][(1, col)];
+                let col_sum = a_m[(0, col)] + a_m[(1, col)];
                 assert_relative_eq!(col_sum, 1.0, epsilon = 1e-9);
                 assert!(
-                    agent.a[m][(1, col)] > 0.6,
+                    a_m[(1, col)] > 0.6,
                     "A[{m}] row 1 col {col} should rise well above 0.5: {}",
-                    agent.a[m][(1, col)]
+                    a_m[(1, col)]
                 );
-                assert!(agent.a[m][(0, col)] < 0.4);
+                assert!(a_m[(0, col)] < 0.4);
             }
         }
         Ok(())
@@ -6457,10 +6461,11 @@ mod tests {
     }
 
     #[test]
-    fn test_precision_table2_worked_example() -> Result<(), AifError> {
-        // Smith Table 2 worked example (single β/γ iteration). E = 1⃗(5) (flat), so
-        // ln E is constant and cancels in the softmax — a uniform normalized E gives
-        // the identical result (E-normalization shift-invariance). β₀ = 1, ψ = 2.
+    fn test_precision_update_worked_example() -> Result<(), AifError> {
+        // Smith §3.2 worked example of the Table 2 β/γ update (single iteration).
+        // E = 1⃗(5) (flat), so ln E is constant and cancels in the softmax — a uniform
+        // normalized E gives the identical result (E-normalization shift-invariance).
+        // β₀ = 1, ψ = 2.
         //   G ≈ [12.505, 9.51, 12.5034, 12.505, 12.505]  (neg_g = −G)
         //   F ≈ [17.0207, 1.7321, 1.7321, 17.0387, 17.0387]
         // ⇒ π₀ ≈ [.0417 .8332 .0418 .0417 .0417], π ≈ [0 .9523 .0477 0 0],
@@ -6696,12 +6701,12 @@ mod tests {
             "γ must evolve off its prior: {}",
             agent.gamma()
         );
-        assert!(!agent.gamma_trajectory().is_empty());
+        assert_ne!(agent.gamma_trajectory(), []);
 
         agent.reset_window();
         assert_relative_eq!(agent.beta().expect("dynamics on"), 1.0, epsilon = 1e-12);
         assert_relative_eq!(agent.gamma(), 1.0, epsilon = 1e-12);
-        assert!(agent.gamma_trajectory().is_empty());
+        assert_eq!(agent.gamma_trajectory(), []);
 
         // Reusable after reset.
         agent.action_probabilities(1);
@@ -6868,14 +6873,14 @@ mod tests {
             false,
         )?;
         assert!(agent.beta().is_none());
-        assert!(agent.gamma_trajectory().is_empty());
+        assert_eq!(agent.gamma_trajectory(), []);
         agent.reseed(3);
         for _ in 0..5 {
             agent.act(1)?;
         }
         assert_relative_eq!(agent.gamma(), 16.0, epsilon = 1e-15);
         assert!(agent.beta().is_none());
-        assert!(agent.gamma_trajectory().is_empty());
+        assert_eq!(agent.gamma_trajectory(), []);
         Ok(())
     }
 

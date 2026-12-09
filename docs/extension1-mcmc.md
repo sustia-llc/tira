@@ -1,6 +1,6 @@
 # Extension 1 — MCMC parameter recovery for α
 
-_CLAUDE.md extension 1 / issue #25 (paper §4.1): recover α by Metropolis-Hastings and
+_CLAUDE.md extension 1 / issue #25: recover α by Metropolis-Hastings and
 report the posterior **median** (the paper's estimator), alongside tira's fast grid
 point-MAP. Reproduce-side study (`crates/reproduce/src/bin/extension1.rs`); the AIF engine
 is unchanged. Fully deterministic (master seed `0xE1_2026`, distinct per-rep substreams via

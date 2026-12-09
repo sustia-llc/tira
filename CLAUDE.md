@@ -35,10 +35,10 @@ is topology-invariant, CW routing is the identity for identical members), **11**
 Now a **Cargo workspace** (`crates/aif` engine + `crates/reproduce` harness) serving as
 the reference active-inference engine for the koalisi coalition runtime, which consumes
 the coalition-value primitive `competence_efe` and, since koalisi's K4-v3 arm, builds a
-multi-modality `GenerativeModel` directly (koalisi pins git tag `aif-v0.14.0`; the
+multi-modality `GenerativeModel` directly (koalisi pins git tag `aif-v0.15.0`; the
 current release is **`aif-v0.15.0`, cut 2026-09-28** — #57 the per-policy EFE read
 `policy_efe()` / `PolicyEfe`, additive, `rust-version` raised to 1.93.0 to align with
-koalisi; koalisi needs no re-pin. Previous: **`aif-v0.14.0`, cut 2026-09-16** — #46 topology-mediated voting
+koalisi. Previous: **`aif-v0.14.0`, cut 2026-09-16** — #46 topology-mediated voting
 (`Topology` + `RoutedAggregator`, default build), the arm of koalisi's `K7-1`
 registration (koalisi #90), additive, and the first tag to declare `rust-version`
 (1.89, measured). Previous: **`aif-v0.13.0`, cut 2026-08-08** — #53 the deterministic
@@ -110,7 +110,7 @@ is the paper-reproduction harness and depends on `aif`.
 - **VotingMode** governs how the active agent aggregates internal agent outputs. `Probabilistic` and `Deterministic` use discrete votes (original paper). `CertaintyWeighted` uses full action distributions weighted by `exp(-entropy)` — confident agents dominate the mixture.
 - **GroupAgent implements Agent** — the same recovery pipeline (record blanket states → `recover_alpha`) applies to single agents and groups. Since #39 the runners are agent-generic (`run_group_simulation`/`run_single_simulation` take `&mut impl Agent`; the group runner delegates to the single one) and `GroupAgent`'s three blanket slots are type parameters with paper-faithful defaults (`S: Agent = CopyAgent`, `I: InternalAgent = POMDPAgent`, `X: Aggregator = VotingAgent`) — the unparameterized type and all existing constructors are bit-identical to before. `InternalAgent` (`action_probabilities`/`record_action`/`reseed`) is dyn-compatible; `Box<dyn InternalAgent>` members are test-pinned bit-identical to concrete ones. `InternalAgent for GroupAgent` (nesting) shipped with ext-8/#41, which is where a group's action-distribution semantics got designed. A **flat** group additionally has an RNG-free read since 0.13.0/#53 — `group_distribution` — whose one open design question, what happens to member `last_action`, is answered by shipping BOTH semantics: the pure read leaves it untouched and pairs with `record_group_action(a)` (members advance to the group's action, caller-resolved), while `group_distribution_recording` advances each member to its own argmax (the deterministic stand-in for `act`'s draw). Ext-4 design note (test-pinned): with a fixed `A` and the MAB's deterministic `B`, a sensory-slot distortion CANNOT move the blanket stream (member beliefs are deltas the observation never reaches) — sensory arms need `learn_a` (or a stochastic `B`) to have any effect.
 - **B × state_belief** (not B^T) — deterministic MAB transitions produce delta-function priors. The EFE step function `efe_step()` and `infer_states()` both use the same convention.
-- **Learning propagates across all four model surfaces (0.8.0)** — Dirichlet counts (pA/pB/pD/pE) accumulate per step as `pX ← ω·pX + η·increment` and write back column-normalized into A/B/D/E, so the learned model actually changes behavior. ω is **per-step** (pymdp convention; the paper's trial-indexed Eq. 34/36 is recovered exactly for pD, which updates once per trial). Each update reads the *entering* model (pD before pA — trial-boundary semantics). B/E update forms are pymdp/SPM conventions (the paper only says "analogous"). Novelty (Eq. 39–40) is opt-in via `use_param_info_gain` (SPM auto-enables; default-off preserves numerics); B-novelty shipped 0.10.0 behind the separate `use_b_info_gain` flag (pymdp `calc_pB_info_gain` form, `pb > 0` zero-mask — a_novelty uses the same mask since 0.10.0, replacing the 1e-10 floor; deterministic-B B-novelty is exactly 0). Since 0.10.0 `update_a` skips the t=0 observation under MeanField (inference discards it — beliefs reset to D); under MMP the smoothed t=0 obs still counts. `action_probabilities`/`_multi` honor `learn_*` flags since 0.8.0 — they replay the flag-selected generation path (this is what makes CW groups learn and `log_likelihood_learning` exact).
+- **Learning propagates across all four model surfaces (0.8.0)** — Dirichlet counts (pA/pB/pD/pE) accumulate per step as `pX ← ω·pX + η·increment` and write back column-normalized into A/B/D/E, so the learned model actually changes behavior. ω is **per-step** (pymdp convention; the paper's trial-indexed Smith Eq. 34 is recovered exactly for pD, which updates once per trial). Each update reads the *entering* model (pD before pA — trial-boundary semantics). B/E update forms are pymdp/SPM conventions (the paper only says "analogous"). Novelty (Eq. 39–40) is opt-in via `use_param_info_gain` (SPM auto-enables; default-off preserves numerics); B-novelty shipped 0.10.0 behind the separate `use_b_info_gain` flag (pymdp `calc_pB_info_gain` form, `pb > 0` zero-mask — a_novelty uses the same mask since 0.10.0, replacing the 1e-10 floor; deterministic-B B-novelty is exactly 0). Since 0.10.0 `update_a` skips the t=0 observation under MeanField (inference discards it — beliefs reset to D); under MMP the smoothed t=0 obs still counts. `action_probabilities`/`_multi` honor `learn_*` flags since 0.8.0 — they replay the flag-selected generation path (this is what makes CW groups learn and `log_likelihood_learning` exact).
 - **EFE sign convention** — `efe_step()` returns *neg-G* (higher = more preferred); the public `expected_free_energy()` returns `G = −E_q(π)[neg_g]` (LOWER = better, standard active inference). `expected_free_energy` is policy-posterior weighted, so the effect of a preference shift on G is **conditional on the observation model**: under a *discriminative* obs model an agent can route around a preference conflict by selecting a different arm, so preference shifts alone may not move G; under a *low-discriminability / uniform* obs model that escape hatch is gone and preference shifts DO move G. Preference **sharpness** (not direction) moves G even under a discriminative obs model (audit 2026-07-06). This membership-blindness + sharpness-sensitivity is why the preference-based `CoalitionEvaluator` was removed in 0.6.0 (#1) — `competence_efe` makes membership vary the *observation model* instead.
 - **Epistemic term is live for injectable B (0.6.0)** — `efe_step()` computes the exact MI `H[q(o|π)] − E_q(s′)[H(o|s′)]`; it is nonzero for any stochastic B supplied via `GenerativeModel`/`from_model`. It remains zero for the MAB constructions (`new()`/`with_params()` build deterministic B — paper-faithful, the paper's agents are purely pragmatically driven) and for `competence_efe` at the default `transition_noise = 0.0`. With `transition_noise > 0` the bridge G includes info gain, but net G *rises* with noise over most of the competence range (pragmatic blurring dominates) — an exploration-aware modeling choice, not a score bonus.
 - **`initial_belief` sets the D-vector** (state prior / initial `state_belief`), not E. The E-vector is always the uniform policy prior (overridden only by `with_params` for policy_depth > 1).
@@ -152,7 +152,8 @@ println!("misspec α = {:.3}, aware α = {:.3}", misspec.estimated_alpha, aware.
 
 ## Possible extensions
 
-These are drawn from §4.1 of the paper and from natural next steps for the codebase.
+These are drawn from §4 ("Applications and Extensions") of the paper and from natural next
+steps for the codebase.
 
 ### 1. MCMC parameter estimation ✅ IMPLEMENTED (closed by #25)
 Recover α by Metropolis-Hastings, reporting the posterior median (the paper's estimator).
@@ -276,7 +277,7 @@ recovered αs per cell). MCMC/interval-level recovery of learning data now ships
 
 ### 4. Sensory and active agents as POMDP agents ✅ STUDY RUN (#40)
 The paper uses a CopyAgent (sensory) and VotingAgent (active) as simple rule-based
-approximations; §4.1 suggests proper active-inference agents in both slots. Run the
+approximations; §4 suggests proper active-inference agents in both slots. Run the
 study: `cargo run --release -p reproduce --bin extension4` (< 1 min; report
 `docs/extension4-pomdp-blanket.md`).
 
@@ -306,8 +307,9 @@ Internal agents report full action probability distributions. The active agent c
 confidence weights as `exp(-H(P_i))` and forms the mixture `P_group(a) = Σ w_i P_i(a) / Σ w_i`.
 
 **Result**: CW voting with Dirichlet-varying α tracks closer to the identity line than simple
-probabilistic voting, especially for larger agent groups. This confirms the paper's §4.1
-prediction that certainty weighting produces a more faithful Bayesian model average. See
+probabilistic voting, especially for larger agent groups. The paper's §4 says that
+such a group-agent could become a "certainty-weighted Bayesian model average of the internal
+agents". See
 Figure 6 (`plots/figure6_certainty_weighted.png`) for the side-by-side comparison.
 
 **Implemented in**: `VotingMode::CertaintyWeighted`, `VotingAgent::aggregate_weighted()`,
@@ -349,7 +351,7 @@ messages have no decision effect); the channel-crate evaluation has no workload 
 that variant exists. `petgraph` was not added. The adjacency is member-indexed, so a
 roster mutation (ext-9 / #48) must re-key it.
 
-### 7. Game-theoretic inter-group competition (#47 — filed, unscheduled)
+### 7. Game-theoretic inter-group competition (#47 — closed as not planned)
 Two GroupAgents facing each other in a competitive environment (e.g., prisoner's dilemma,
 coordination games). Each group is a Markov-blanketed collective; the environment is another
 group. Tests whether group-level game-theoretic behavior emerges from individual agent dynamics.
@@ -381,7 +383,7 @@ moves up; `VotingAgent::reseed` added), `crates/reproduce/src/ext8.rs`
 `crates/reproduce/src/bin/extension8.rs` (master seed `0xE8_2026`, 5 cells × 2 fixtures ×
 30 reps).
 
-### 9. Dynamically emerging Markov blankets (#48 — filed, unscheduled)
+### 9. Dynamically emerging Markov blankets (#48 — closed as not planned)
 Current implementation uses a fixed blanket structure. The paper mentions simulations where
 blankets emerge dynamically (primordial soup, ant colonies, fish schools). Would require
 agents to join/leave the group based on some proximity or synchrony criterion.
@@ -389,7 +391,7 @@ agents to join/leave the group based on some proximity or synchrony criterion.
 **Where**: `GroupAgent` would need dynamic add/remove of internal agents, and a criterion
 function for blanket membership. Substantial architectural change.
 
-### 10. Evolutionary selection (#49 — filed, unscheduled)
+### 10. Evolutionary selection (#49 — closed as not planned)
 Apply evolutionary algorithms at individual and/or group level. Test the paper's hypothesis
 that group-level selection pressure fosters altruistic individual preferences, while
 individual-level selection fosters self-oriented preferences.
@@ -399,8 +401,9 @@ group-level free energy, and mutates individual agent parameters (α, C matrix).
 
 ### 11. Free energy extensivity ✅ STUDY RUN
 
-The paper (§4.1) asks whether variational free energy is extensive (group F = sum of
-individual Fs) under a group-level generative model. Run the study:
+The paper (§4, "Applications and Extensions") calls variational free energy an extensive
+quantity and leaves open whether the free energy under a group-level generative model is
+the sum of the free energies under the individual models. Run the study:
 `cargo run --release -p reproduce --bin extension11` (~5 s; report
 `docs/extension11-extensivity.md`).
 
@@ -419,7 +422,7 @@ own sampled arm) and replays the recovered (obs, action) blanket stream through 
 canonical `POMDPAgent` (group F, conditioning on the group action). F is α-independent
 (belief path is α-free), so the recovered α is reported for completeness only.
 
-### 12. Continuous state-space models (#50 — filed, unscheduled)
+### 12. Continuous state-space models (#50 — closed as not planned)
 Move beyond discrete POMDP to continuous generalized coordinates. Would enable modeling
 spatial dynamics (fish schools, cell migration) where the group-level Markov blanket
 involves continuous position/velocity states.

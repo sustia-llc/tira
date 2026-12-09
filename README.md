@@ -40,7 +40,7 @@ All four qualitative findings from the paper are reproduced, plus an extension:
 | 2 | Varying α (Dirichlet) | Sub-linear scaling | Below identity line |
 | 3 | Deterministic voting | Super-linear scaling | Steep increase, saturates with n |
 | 4 | Varying preferences (Beta) | Strongly reduced group α | Crushed near 0 |
-| 5 | Certainty-weighted voting | More faithful average (§4.1) | Closer to identity than Exp 2 |
+| 5 | Certainty-weighted voting | Certainty-weighted Bayesian model average (§4, "Applications and Extensions") | Closer to identity than Exp 2 |
 
 *Figures below were generated at aif 0.11.0 (2026-07-18) and last verified byte-identical
 against the current workspace on 2026-07-27. Since the seed-threading work
@@ -70,7 +70,8 @@ environment stream), so the contrast isolates the voting mode itself.
 
 ### Extension 11 — free-energy extensivity (study, no figure)
 
-Is group F the sum of individual Fs (the paper's §4.1 open question)? **No — and the group
+Is group F the sum of individual Fs (an outstanding question of the paper's §4,
+"Applications and Extensions")? **No — and the group
 is essentially intensive**: strict extensivity fails as ~1/n (group F is n-independent,
 ~0.5 nat/step), and the intensive ratio F_group/mean(F_i) is **precision-controlled, not
 size-controlled** — ≈ 0.98 at α = 0.7 (group ≈ typical member) vs ≈ 0.70 at α = 0.3, where

@@ -205,7 +205,7 @@ fn spike_drive(model: GenerativeModel) -> Result<(f64, f64), AifError> {
     assert!(fpi.iter().all(|x| x.is_finite()));
     let max = fpi.iter().copied().fold(f64::NEG_INFINITY, f64::max);
     let min = fpi.iter().copied().fold(f64::INFINITY, f64::min);
-    assert!(!agent.gamma_trajectory().is_empty());
+    assert_ne!(agent.gamma_trajectory(), []);
     Ok((max - min, (agent.gamma() - 1.0).abs()))
 }
 
@@ -471,7 +471,7 @@ fn dynamics_replay_reset_window_beta_semantics_match() -> Result<(), AifError> {
         "β must reset to β₀"
     );
     assert_eq!(generator.gamma(), 1.0, "γ must reset to 1/β₀");
-    assert!(generator.gamma_trajectory().is_empty());
+    assert_eq!(generator.gamma_trajectory(), []);
     let (fed_b, acts_b, gen_b) = drive_generation(&mut generator, second)?;
 
     let mut replayer = POMDPAgent::from_model(model, params)?;
@@ -484,7 +484,7 @@ fn dynamics_replay_reset_window_beta_semantics_match() -> Result<(), AifError> {
         1.0
     );
     assert_eq!(replayer.gamma(), 1.0);
-    assert!(replayer.gamma_trajectory().is_empty());
+    assert_eq!(replayer.gamma_trajectory(), []);
     let rep_b = drive_replay(&mut replayer, &fed_b, &acts_b);
 
     assert_eq!(

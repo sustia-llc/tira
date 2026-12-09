@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### Docs
+
+- Paper locators in docstrings, report headers and docs corrected to ones the papers
+  bear (#63): Waade et al. 2025 has no heading 4.1, so those citations name §4
+  "Applications and Extensions"; the Smith, Friston & Whyte (2022) citations name Eq. 34
+  and Eq. 37 for the Dirichlet updates, §3.2 for the worked β/γ update and §2.1 for
+  shallow policies. The test of the worked β/γ update is now
+  `test_precision_update_worked_example`.
+
 ## [0.15.0] - 2026-09-28
 
 Engine release for the per-policy EFE read (#57), for the Sustia DMDU PoC's EFE
