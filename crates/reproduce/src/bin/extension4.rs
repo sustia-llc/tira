@@ -1,5 +1,5 @@
-//! Extension 4 — active-inference sensory and active agents (Waade et al. 2025 §4.1;
-//! issue #40).
+//! Extension 4 — active-inference sensory and active agents (Waade et al. 2025, §4
+//! "Applications and Extensions"; issue #40).
 //!
 //! This is a **study**: the deliverable is the measured relationship, whatever it is.
 //! Nothing is tuned toward a hoped-for answer (extension11 discipline). The findings
@@ -9,7 +9,7 @@
 //! # The question
 //!
 //! The paper fills two of the group's three blanket slots with rule-based
-//! placeholders: a `CopyAgent` sensory relay and a `VotingAgent` tallier. §4.1
+//! placeholders: a `CopyAgent` sensory relay and a `VotingAgent` tallier. §4
 //! suggests replacing both with proper active-inference agents. **Does doing so
 //! change what the group looks like at the blanket level** — i.e. does the recovered
 //! group α move, and does the group's action stream diverge from the paper's
@@ -359,10 +359,10 @@ fn print_report(results: &[CellResult]) {
     println!("# Extension 4 — active-inference sensory and active agents");
     println!();
     println!(
-        "_Waade et al. 2025 §4.1 suggests replacing the group's rule-based `CopyAgent` \
-         (sensory) and `VotingAgent` (active) slots with proper active-inference agents. \
-         Here we install both and measure what changes at the blanket level. \
-         Reproduce-side study; the AIF engine is unchanged._"
+        "_Waade et al. 2025 (§4, \"Applications and Extensions\") suggests replacing the \
+         group's rule-based `CopyAgent` (sensory) and `VotingAgent` (active) slots with \
+         proper active-inference agents. Here we install both and measure what changes at \
+         the blanket level. Reproduce-side study; the AIF engine is unchanged._"
     );
     println!();
     println!("## Protocol");

@@ -1,14 +1,13 @@
 //! Extension 4 — active-inference **sensory** and **active** agents (Waade et al.
-//! 2025 §4.1; issue #40).
+//! 2025, §4 "Applications and Extensions"; issue #40).
 //!
 //! The paper's group agent fills its Markov blanket with two rule-based
 //! placeholders: a [`CopyAgent`](aif::CopyAgent) sensory slot that relays the
 //! observation verbatim, and a [`VotingAgent`](aif::VotingAgent) active slot that
-//! tallies discrete votes. §4.1 suggests replacing both with proper active-inference
-//! agents — "a sensory agent that can distort or filter information, or an active
-//! agent that weighs votes by confidence". The #39 groundwork made the three blanket
-//! slots type parameters; this module supplies the two replacements and the group
-//! constructor that wires them in.
+//! tallies discrete votes. §4 suggests implementing both "as active inference agents
+//! proper", for example "sensory agents that can distort information about the
+//! environment". The #39 groundwork made the three blanket slots type parameters; this
+//! module supplies the two replacements and the group constructor that wires them in.
 //!
 //! - [`SensoryFilter`] — an inferring relay (S1) with an optional optimism knob (S2).
 //! - [`AgreementAggregator`] — an agreement-seeking two-factor POMDP active slot (A1).
@@ -41,8 +40,8 @@ const N_ARMS: usize = 3;
 // ---------------------------------------------------------------------------
 
 /// Active-inference **sensory** slot: an inferring relay that can distort what the
-/// group's internal agents see (§4.1's "sensory agent that can distort or filter
-/// information").
+/// group's internal agents see (§4: "sensory agents that can distort information about
+/// the environment").
 ///
 /// # Generative model
 ///
@@ -202,7 +201,7 @@ impl Agent for SensoryFilter {
 // ---------------------------------------------------------------------------
 
 /// Active-inference **active** slot: an agreement-seeking POMDP that *announces* a
-/// group action instead of tallying one (§4.1's "active agent that weighs votes").
+/// group action instead of tallying one (the paper's §4 suggestion for the active slot).
 ///
 /// # Generative model
 ///

@@ -448,7 +448,8 @@ impl VotingAgent {
 /// [`VotingAgent`] is the only implementor in-tree (the trait impl delegates to
 /// the inherent methods, which stay the public API). The trait exists so the
 /// active slot can be a proper active-inference agent instead of a rule-based
-/// tallier — the paper's §4.1 suggestion, tracked as extension 4.
+/// tallier — the suggestion of the paper's §4 ("Applications and Extensions"), tracked
+/// as extension 4.
 ///
 /// # The distribution twins
 ///
@@ -575,8 +576,8 @@ impl Aggregator for VotingAgent {
 ///
 /// In `CertaintyWeighted` mode, internal agents report their full action
 /// probability distributions. The active agent forms a confidence-weighted
-/// mixture (§4.1: "certainty-weighted Bayesian model average") and samples
-/// from it.
+/// mixture (Waade et al. 2025, §4 "Applications and Extensions": "certainty-weighted
+/// Bayesian model average") and samples from it.
 ///
 /// # Slot polymorphism
 ///
@@ -589,9 +590,9 @@ impl Aggregator for VotingAgent {
 /// [`with_slots`](GroupAgent::with_slots) /
 /// [`with_slots_seeded`](GroupAgent::with_slots_seeded).
 ///
-/// This carries the paper's §4.1 extensions: a sensory or active slot that is
-/// itself an active-inference agent (extension 4), and groups of groups —
-/// `I = GroupAgent<..>` or `I = Box<dyn InternalAgent>` — via the
+/// This carries two extensions of the paper's §4 ("Applications and Extensions"): a
+/// sensory or active slot that is itself an active-inference agent (extension 4), and
+/// groups of groups — `I = GroupAgent<..>` or `I = Box<dyn InternalAgent>` — via the
 /// [`InternalAgent`] impl below (extension 8).
 pub struct GroupAgent<
     S: Agent = CopyAgent,
@@ -1011,9 +1012,9 @@ impl<S: Agent, I: InternalAgent, X: Aggregator> Agent for GroupAgent<S, I, X> {
     }
 }
 
-/// A [`GroupAgent`] is itself a usable **member** of an outer group — the paper's
-/// §4.1 "greater-than-two-scale nesting" (extension 8), and the deferral
-/// [`InternalAgent`] documents.
+/// A [`GroupAgent`] is itself a usable **member** of an outer group — the
+/// "greater-than-two-scales simulations" of the paper's §4 ("Applications and
+/// Extensions"; extension 8), and the deferral [`InternalAgent`] documents.
 ///
 /// # Semantics
 ///
@@ -2277,9 +2278,9 @@ mod tests {
     }
 
     /// The sensory slot is a real seam: swapping `CopyAgent` for a distorting
-    /// agent must change the blanket stream (the paper's §4.1 "sensory agent that
-    /// can distort or filter", extension 4), while staying deterministic under a
-    /// seed.
+    /// agent must change the blanket stream (the paper's §4, "Applications and
+    /// Extensions": "sensory agents that can distort information about the
+    /// environment"; extension 4), while staying deterministic under a seed.
     ///
     /// Members learn `A` here — see [`learning_slot_members`]. With a fixed `A`
     /// the two streams come out *identical* (asserted below), and that is not a
@@ -3250,8 +3251,8 @@ mod tests {
         ))
     }
 
-    /// Groups of groups run and stay deterministic (the paper's §4.1
-    /// greater-than-two-scale nesting).
+    /// Groups of groups run and stay deterministic (the greater-than-two-scales
+    /// simulations of the paper's §4, "Applications and Extensions").
     ///
     /// The meta group's members are themselves `GroupAgent`s. Note which combos
     /// exercise the new impl: a `CertaintyWeighted` **meta** mode is what routes

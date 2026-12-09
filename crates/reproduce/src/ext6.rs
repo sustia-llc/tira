@@ -1,11 +1,13 @@
-//! Extension 6 — topology-mediated voting (Waade et al. 2025 §4.1; issue #46).
+//! Extension 6 — topology-mediated voting (Waade et al. 2025, §4 "Applications and
+//! Extensions"; issue #46).
 //!
 //! The paper's group agent reads every internal agent straight into the active
-//! slot (all-to-active). §4.1 asks what happens when only some internal agents
-//! talk to the active agent and the rest reach it through intermediaries. The
-//! engine half ([`Topology`] + [`RoutedAggregator`], `aif-v0.14.0`) makes that
-//! expressible as a member-indexed adjacency routed before the aggregator; this
-//! module supplies the study's topologies and its group constructor.
+//! slot (all-to-active). §4 names, as a change of interest, a network structure
+//! "where only a subset of internal agents pass their actions directly on to the
+//! active agents". The engine half ([`Topology`] + [`RoutedAggregator`],
+//! `aif-v0.14.0`) makes that expressible as a member-indexed adjacency routed before
+//! the aggregator; this module supplies the study's topologies and its group
+//! constructor.
 //!
 //! - [`routing_seed`] — the routing RNG's stream, a substream role off the group
 //!   seed.

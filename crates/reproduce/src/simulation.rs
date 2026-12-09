@@ -1714,7 +1714,8 @@ pub fn experiment_varying_preferences(
 
 /// Extension 5: certainty-weighted voting with varying α.
 /// Agents report full action distributions; the active agent forms a
-/// confidence-weighted mixture (§4.1: "certainty-weighted Bayesian model average").
+/// confidence-weighted mixture (Waade et al. 2025, §4 "Applications and Extensions":
+/// "certainty-weighted Bayesian model average").
 ///
 /// Seed roles match [`experiment_varying_alpha`] exactly (heterogeneity/group/env
 /// streams) — so passing the *same* `seed` to both yields a matched pair that differs

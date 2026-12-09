@@ -1,4 +1,5 @@
-//! Extension 8 — greater-than-two-scale nesting (Waade et al. 2025 §4.1; issue #41).
+//! Extension 8 — greater-than-two-scale nesting (Waade et al. 2025, §4 "Applications
+//! and Extensions"; issue #41).
 //!
 //! This is a **study**: the deliverable is the measured relationship, whatever it is.
 //! Nothing is tuned toward a hoped-for answer (extension11 discipline). The findings
@@ -8,9 +9,10 @@
 //! # The question
 //!
 //! The paper recovers a group's α from its Markov-blanket stream exactly as it
-//! recovers an individual's, and §4.1 asks whether that works **recursively**. So:
-//! build a meta group whose members are themselves groups, recover α at both scales,
-//! and compare against the flat group with the same total headcount.
+//! recovers an individual's, and §4 says that the setup "lends itself easily to
+//! greater-than-two-scales simulations". This study asks whether the recovery works
+//! **recursively**. So: build a meta group whose members are themselves groups, recover
+//! α at both scales, and compare against the flat group with the same total headcount.
 //!
 //! Three things are being asked at once:
 //!
@@ -534,10 +536,12 @@ fn print_report(by_fixture: &[Vec<CellResult>]) {
     println!("# Extension 8 — greater-than-two-scale nesting");
     println!();
     println!(
-        "_Waade et al. 2025 §4.1 asks whether the paper's parameter-recovery method \
-         works recursively across scales. Here we nest groups inside a meta group and \
-         recover α at both scales, against the flat group with the same headcount. \
-         Reproduce-side study; the AIF engine is unchanged._"
+        "_Waade et al. 2025 (§4, \"Applications and Extensions\") says that its setup \
+         \"lends itself easily to greater-than-two-scales simulations\". This study asks \
+         whether the paper's parameter-recovery method works recursively across scales. \
+         Here we nest groups inside a meta group and recover α at both scales, against the \
+         flat group with the same headcount. Reproduce-side study; the AIF engine is \
+         unchanged._"
     );
     println!();
     println!("## Protocol");

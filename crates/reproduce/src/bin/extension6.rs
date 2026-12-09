@@ -1,4 +1,5 @@
-//! Extension 6 — topology-mediated voting (Waade et al. 2025 §4.1; issue #46).
+//! Extension 6 — topology-mediated voting (Waade et al. 2025, §4 "Applications and
+//! Extensions"; issue #46).
 //!
 //! This is a **study**: the deliverable is the measured relationship, whatever it is.
 //! Nothing is tuned toward a hoped-for answer (extension11 discipline). The findings
@@ -7,14 +8,14 @@
 //!
 //! # The question
 //!
-//! The paper's active slot reads every internal agent directly (all-to-active). §4.1
-//! asks what happens when only some internal agents talk to the active agent and
-//! the others reach it through intermediaries. The engine half of #46 routes the
-//! members' outputs through a member-indexed `Topology` before the aggregator sees
-//! them. So: does the recovered group α depend on the topology at fixed headcount
-//! and fixed member precision? Ext-4 says the aggregation rule dominates recovered
-//! precision (so it should); ext-8 says nesting shape is α-invisible (so it might
-//! not).
+//! The paper's active slot reads every internal agent directly (all-to-active). §4
+//! names, as a change of interest, a network structure "where only a subset of
+//! internal agents pass their actions directly on to the active agents". The engine
+//! half of #46 routes the members' outputs through a member-indexed `Topology` before
+//! the aggregator sees them. So: does the recovered group α depend on the topology at
+//! fixed headcount and fixed member precision? Ext-4 says the aggregation rule
+//! dominates recovered precision (so it should); ext-8 says nesting shape is
+//! α-invisible (so it might not).
 //!
 //! # Two fixtures
 //!
@@ -526,13 +527,13 @@ fn print_report(by_fixture_mode: &[Vec<Vec<CellResult>>]) {
     println!("# Extension 6 — topology-mediated voting");
     println!();
     println!(
-        "_Waade et al. 2025 §4.1 asks what happens when only some internal agents \
-         communicate directly with the active agent and the others reach it through \
-         intermediaries. Here the members' outputs are routed through a member-indexed \
-         topology before the active slot aggregates them, and the group's α is \
-         recovered against the paper's all-to-active construction at the same \
-         headcount. Reproduce-side study on the `Topology`/`RoutedAggregator` engine \
-         half of #46._"
+        "_Waade et al. 2025 (§4, \"Applications and Extensions\") names, as a change of \
+         interest, a network structure \"where only a subset of internal agents pass their \
+         actions directly on to the active agents\". Here the members' outputs are routed \
+         through a member-indexed topology before the active slot aggregates them, and the \
+         group's α is recovered against the paper's all-to-active construction at the same \
+         headcount. Reproduce-side study on the `Topology`/`RoutedAggregator` engine half \
+         of #46._"
     );
     println!();
     println!("## Protocol");

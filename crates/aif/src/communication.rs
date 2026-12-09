@@ -1,8 +1,8 @@
-//! Message transport for a message-passing variant of the paper's §4.1
-//! network-communication extension (extension 6, issue #46). The shipped extension-6
-//! routing is [`crate::Topology`] / [`crate::RoutedAggregator`] — a channel-free pure
-//! function in the default build; this module is exercised only by tests and is not
-//! wired into the group-agent pipeline.
+//! Message transport for a message-passing variant of the network-structure extension
+//! of Waade et al. 2025, §4 "Applications and Extensions" (extension 6, issue #46). The
+//! shipped extension-6 routing is [`crate::Topology`] / [`crate::RoutedAggregator`] — a
+//! channel-free pure function in the default build; this module is exercised only by
+//! tests and is not wired into the group-agent pipeline.
 //!
 //! Behind the default-off `communication` feature since issue #5, so that downstream
 //! consumers of the engine do not carry a channel dependency for a module they never
