@@ -258,8 +258,8 @@ pub struct AgentParams {
     pub policy_depth: usize,
     /// Enable A-matrix (pA) learning.
     pub learn_a: bool,
-    /// Enable B-matrix (pB) transition-model learning (the form of Smith Eq. 37; for
-    /// B the paper says only that "Analogous update rules apply", §4.2).
+    /// Enable B-matrix (pB) transition-model learning (the form of Smith Eq. 37, which
+    /// §4.2 extends to B: "Analogous update rules apply").
     pub learn_b: bool,
     /// Enable D-vector (pD) initial-state-prior learning (Smith Eq. 34).
     pub learn_d: bool,
@@ -1912,8 +1912,8 @@ impl POMDPAgent {
     }
 
     /// Update pB transition-model concentrations for the taken control
-    /// (the form of Smith Eq. 37; the paper gives no equation for B) and recompute the
-    /// affected `B[f][u]` columns.
+    /// (the form of Smith Eq. 37, which §4.2 extends to B: "Analogous update rules apply")
+    /// and recompute the affected `B[f][u]` columns.
     ///
     /// For each factor `f`, decay every control `pb[f][u] *= ω`, then add the
     /// state-transition coincidence count to the taken control:
