@@ -8020,6 +8020,14 @@ mod tests {
             let mut start_diff = 0.0f64;
             drive_prediction_lane(&lane, |agent, step, n_obs_seen| {
                 let predictions = agent.policy_predictions();
+                let n_policies: usize =
+                    std::iter::repeat_n(agent.n_actions(), lane.depth).product();
+                assert_eq!(
+                    predictions.len(),
+                    n_policies,
+                    "{label} {step}: {} predictions vs {n_policies} policies",
+                    predictions.len()
+                );
                 let a = agent.observation_model();
                 let b = agent.transition_model();
                 let live =
