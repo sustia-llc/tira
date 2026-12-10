@@ -2396,8 +2396,10 @@ impl POMDPAgent {
     ///
     /// LOWER is better (agents minimize G — standard active inference). It is computed as
     /// `G = −E_{q(π)}[neg_g]`, where `neg_g` is the value the internal `efe_step` already
-    /// produces (higher `neg_g` = more preferred) and `q(π)` is the same γ-softmax policy
-    /// posterior that the internal `infer_policies` forms. This surfaces the engine's existing
+    /// produces (higher `neg_g` = more preferred) and `q(π)` is the policy posterior that the
+    /// internal `infer_policies` marginalizes: the γ-softmax of `neg_g` weighted by `E`, or,
+    /// under [`PrecisionDynamics`] once an observation of the current window has been
+    /// processed, the posterior of the γ/β loop. This surfaces the engine's existing
     /// EFE math as a single scalar; it introduces no new free-energy computation.
     #[must_use]
     pub fn expected_free_energy(&self) -> f64 {
