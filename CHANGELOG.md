@@ -1,9 +1,31 @@
 # Changelog
 
-## [Unreleased]
+## [0.16.0] - 2026-12-10
+
+Engine release for the per-step prediction read (#62). Additive: `efe_step`'s value,
+`policy_efe()`, the policy posterior and every existing public signature are unchanged.
+
+### aif engine
+
+- **Added: `POMDPAgent::policy_predictions() -> Vec<PolicyPrediction>`**, index-aligned
+  with `policy_efe()` (`n_actions^policy_depth` entries, the policy posterior's order).
+  `PolicyPrediction` (`#[non_exhaustive]`) carries `actions`, `start` (the belief the
+  policy rolls from, `[factor]`), `states` (the predicted state of each factor after
+  each step, `[step][factor]`) and `outcomes` (the predicted observation distribution
+  of each modality at each step, `[step][modality]`). The outcomes are the vectors
+  `policy_efe()` scores: its `pragmatic` is `Σ_step Σ_modality outcomes · ln C` over
+  them, with each entry of `C` floored at `1e-10` before the log. The start belief follows the rule of `policy_efe()`: under
+  `PrecisionDynamics`, once the current window's γ/β loop has run, each policy's own
+  smoothed current-node belief; otherwise the shared current belief.
+- The private `efe_step_components` takes an optional sink for the per-modality
+  outcomes; `efe_step` and `policy_efe()` pass none.
 
 ### Docs
 
+- Five doc comments in `group.rs`, `agent.rs` and `communication.rs` state what the
+  code does (#64): the implementors of `Aggregator`, the aggregator scope of the
+  nesting impl, the weight of `VotingMode::CertaintyWeighted`, the policy posterior
+  behind `expected_free_energy()`, and `should_communicate`.
 - Paper locators in docstrings, report headers and docs corrected to ones the papers
   bear (#63): Waade et al. 2025 has no heading 4.1, so those citations name §4
   "Applications and Extensions"; the Smith, Friston & Whyte (2022) citations name Eq. 34

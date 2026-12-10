@@ -329,10 +329,6 @@ impl CommunicatingPOMDPAgent {
     /// **whenever the cadence slot comes due**, whether or not anything is actually
     /// emitted (with `share_actions` off there is nothing to send, and the slot is
     /// still consumed, so the schedule stays periodic instead of latching true).
-    ///
-    /// Resetting inside the *advance* is the issue-#5 bug: the old code incremented and
-    /// reset in the same call, so the counter's observable values were
-    /// `0..frequency-1` and the `>= frequency` test could never be true.
     fn should_communicate(&self) -> bool {
         self.steps_since_communication >= self.communication_frequency
     }

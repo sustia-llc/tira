@@ -160,8 +160,9 @@ pub enum VotingMode {
     Probabilistic,
     /// Always select the action with the most votes (ties broken randomly).
     Deterministic,
-    /// Weight each agent's full action distribution by its confidence
-    /// (negative entropy), then sample from the mixture.
+    /// Weight each agent's full action distribution by its confidence weight
+    /// `exp(−H)`, with `H` the entropy of that distribution, then sample from the
+    /// mixture.
     CertaintyWeighted,
 }
 
@@ -445,11 +446,11 @@ impl VotingAgent {
 /// [`aggregate_weighted`](Self::aggregate_weighted) — so an implementor must
 /// supply both entry points and report which one the group should use.
 ///
-/// [`VotingAgent`] is the only implementor in-tree (the trait impl delegates to
-/// the inherent methods, which stay the public API). The trait exists so the
-/// active slot can be a proper active-inference agent instead of a rule-based
-/// tallier — the suggestion of the paper's §4 ("Applications and Extensions"), tracked
-/// as extension 4.
+/// [`VotingAgent`] and [`RoutedAggregator`](crate::RoutedAggregator) implement it in
+/// this crate (the `VotingAgent` impl delegates to the inherent methods, which stay
+/// the public API). The trait exists so the active slot can be a proper
+/// active-inference agent instead of a rule-based tallier — the suggestion of the
+/// paper's §4 ("Applications and Extensions"), tracked as extension 4.
 ///
 /// # The distribution twins
 ///
@@ -1036,12 +1037,9 @@ impl<S: Agent, I: InternalAgent, X: Aggregator> Agent for GroupAgent<S, I, X> {
 /// # Aggregator scope
 ///
 /// Implemented for the concrete [`VotingAgent`] active slot only, not for a
-/// generic `X: Aggregator`. [`Aggregator`] is a *sampling* interface — both its
-/// methods return a chosen action — so there is no way to ask an arbitrary
-/// implementor for the distribution behind that choice without either widening
-/// the trait or drawing from its RNG. Groups with a custom aggregator stay
-/// [`Agent`]s (usable as sensory slots, runnable standalone); nesting them is a
-/// follow-on that has to design that widening.
+/// generic `X: Aggregator`: this impl reads the vote tally and the mixture through
+/// `VotingAgent`'s inherent methods. Groups with a custom aggregator stay
+/// [`Agent`]s (usable as sensory slots, runnable standalone).
 ///
 /// # No error channel
 ///

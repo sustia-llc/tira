@@ -427,6 +427,27 @@ pub struct PolicyEfe {
     pub b_novelty: f64,
 }
 
+/// Predicted states and observation distributions of one enumerated policy,
+/// returned by [`POMDPAgent::policy_predictions`]. Entry `i` of that read describes
+/// the policy of entry `i` of [`POMDPAgent::policy_efe`].
+#[non_exhaustive]
+#[derive(Debug, Clone, PartialEq)]
+pub struct PolicyPrediction {
+    /// The policy's action sequence (flat joint-control indices, one per step).
+    pub actions: Vec<usize>,
+    /// The belief the policy rolls from, indexed `[factor]`: one distribution over
+    /// the states of each hidden-state factor.
+    pub start: Vec<DVector<f64>>,
+    /// Predicted state distributions, indexed `[step][factor]`. Step 0 is `start`
+    /// propagated through the transition model of `actions[0]`, factor by factor;
+    /// each later step is the previous step propagated through the transition
+    /// model of its own action.
+    pub states: Vec<Vec<DVector<f64>>>,
+    /// Predicted observation distributions, indexed `[step][modality]`: the
+    /// observation model of the modality applied to the joint of `states[step]`.
+    pub outcomes: Vec<Vec<DVector<f64>>>,
+}
+
 /// One step of the neg-G rollout split into its terms, with the per-factor
 /// predicted beliefs.
 struct StepEfe {
@@ -2157,7 +2178,7 @@ impl POMDPAgent {
     /// per factor, favoring policies expected to sharpen the transition model; it is
     /// exactly zero for a deterministic B.
     fn efe_step(&self, beliefs: &[DVector<f64>], action_flat: usize) -> (f64, Vec<DVector<f64>>) {
-        let step = self.efe_step_components(beliefs, action_flat);
+        let step = self.efe_step_components(beliefs, action_flat, None);
         (step.neg_g, step.next)
     }
 
@@ -2165,7 +2186,14 @@ impl POMDPAgent {
     /// step's pragmatic value, epistemic value (exact mutual information), A-novelty
     /// and B-novelty, alongside the neg-G itself (accumulated in `efe_step`'s float
     /// order, so it is the `efe_step` value) and the per-factor predicted beliefs.
-    fn efe_step_components(&self, beliefs: &[DVector<f64>], action_flat: usize) -> StepEfe {
+    /// With `outcomes` set, the step's predicted observation distribution of each
+    /// modality is appended to it in modality order.
+    fn efe_step_components(
+        &self,
+        beliefs: &[DVector<f64>],
+        action_flat: usize,
+        mut outcomes: Option<&mut Vec<DVector<f64>>>,
+    ) -> StepEfe {
         let controls = flat_to_multi(action_flat, &self.n_controls);
         let next: Vec<DVector<f64>> = (0..beliefs.len())
             .map(|f| &self.b[f][controls[f]] * &beliefs[f])
@@ -2218,6 +2246,10 @@ impl POMDPAgent {
                 let nov = a_novelty(&pa[m], &qo, &joint);
                 info_gain += nov;
                 a_nov += nov;
+            }
+
+            if let Some(sink) = outcomes.as_deref_mut() {
+                sink.push(qo);
             }
         }
 
@@ -2364,8 +2396,10 @@ impl POMDPAgent {
     ///
     /// LOWER is better (agents minimize G — standard active inference). It is computed as
     /// `G = −E_{q(π)}[neg_g]`, where `neg_g` is the value the internal `efe_step` already
-    /// produces (higher `neg_g` = more preferred) and `q(π)` is the same γ-softmax policy
-    /// posterior that the internal `infer_policies` forms. This surfaces the engine's existing
+    /// produces (higher `neg_g` = more preferred) and `q(π)` is the policy posterior that the
+    /// internal `infer_policies` marginalizes: the γ-softmax of `neg_g` weighted by `E`, or,
+    /// under [`PrecisionDynamics`] once an observation of the current window has been
+    /// processed, the posterior of the γ/β loop. This surfaces the engine's existing
     /// EFE math as a single scalar; it introduces no new free-energy computation.
     #[must_use]
     pub fn expected_free_energy(&self) -> f64 {
@@ -2396,19 +2430,11 @@ impl POMDPAgent {
     /// `0.0` unless [`AgentParams::use_b_info_gain`] is set and pB exists.
     #[must_use]
     pub fn policy_efe(&self) -> Vec<PolicyEfe> {
-        let per_policy_start =
-            self.precision_dynamics.is_some() && self.cached_policy_posterior.is_some();
-        let w = self.mmp_obs_hist.len();
         self.policy_sequences()
             .into_iter()
             .enumerate()
             .map(|(i, actions)| {
-                let start: &[DVector<f64>] = if per_policy_start {
-                    &self.mmp_policy_traj[i][w - 1]
-                } else {
-                    &self.beliefs
-                };
-                let mut beliefs = start.to_vec();
+                let mut beliefs = self.policy_start(i).to_vec();
                 let mut efe = PolicyEfe {
                     actions: Vec::new(),
                     neg_g: 0.0,
@@ -2418,7 +2444,7 @@ impl POMDPAgent {
                     b_novelty: 0.0,
                 };
                 for &a in &actions {
-                    let step = self.efe_step_components(&beliefs, a);
+                    let step = self.efe_step_components(&beliefs, a, None);
                     efe.neg_g += step.neg_g;
                     efe.pragmatic += step.pragmatic;
                     efe.epistemic += step.epistemic;
@@ -2428,6 +2454,59 @@ impl POMDPAgent {
                 }
                 efe.actions = actions;
                 efe
+            })
+            .collect()
+    }
+
+    /// The per-factor belief that policy `policy` of the enumerated policy space
+    /// rolls from: under [`PrecisionDynamics`], once an observation of the current
+    /// window has been processed, the policy's own smoothed current-node belief;
+    /// otherwise the shared current belief.
+    fn policy_start(&self, policy: usize) -> &[DVector<f64>] {
+        if self.precision_dynamics.is_some() && self.cached_policy_posterior.is_some() {
+            let w = self.mmp_obs_hist.len();
+            &self.mmp_policy_traj[policy][w - 1]
+        } else {
+            &self.beliefs
+        }
+    }
+
+    /// Predicted states and observation distributions of every step of every
+    /// policy of the enumerated policy space (`n_actions^policy_depth` entries),
+    /// index-aligned with [`Self::policy_efe`]: entry `i` describes the policy of
+    /// `policy_efe()[i]`. Each [`PolicyPrediction`] carries the policy's action
+    /// sequence, the belief it rolls from (`start`, indexed `[factor]`), the
+    /// predicted state distribution of each factor after each step (`states`,
+    /// indexed `[step][factor]`) and the predicted observation distribution of each
+    /// modality at each step (`outcomes`, indexed `[step][modality]`), which are the
+    /// distributions that [`Self::policy_efe`] scores. Under [`PrecisionDynamics`],
+    /// once an observation of the current window has been processed, each policy
+    /// rolls from its own smoothed current-node belief (the belief the `β`/`γ` loop
+    /// scored); otherwise every policy rolls from the shared current belief
+    /// ([`Self::state_beliefs`]). The read takes `&self` and changes no belief,
+    /// Dirichlet count or RNG state.
+    #[must_use]
+    pub fn policy_predictions(&self) -> Vec<PolicyPrediction> {
+        self.policy_sequences()
+            .into_iter()
+            .enumerate()
+            .map(|(i, actions)| {
+                let start = self.policy_start(i).to_vec();
+                let mut states: Vec<Vec<DVector<f64>>> = Vec::with_capacity(actions.len());
+                let mut outcomes = Vec::with_capacity(actions.len());
+                for &a in &actions {
+                    let prev = states.last().unwrap_or(&start);
+                    let mut step_outcomes = Vec::with_capacity(self.n_obs.len());
+                    let step = self.efe_step_components(prev, a, Some(&mut step_outcomes));
+                    states.push(step.next);
+                    outcomes.push(step_outcomes);
+                }
+                PolicyPrediction {
+                    actions,
+                    start,
+                    states,
+                    outcomes,
+                }
             })
             .collect()
     }
@@ -7703,6 +7782,378 @@ mod tests {
                 "{lane}: per-policy start beliefs differ from the shared belief by {} at most",
                 ev.start_belief_diff
             );
+        }
+        Ok(())
+    }
+
+    // ----- Per-policy predicted states and outcomes (policy_predictions) -----
+
+    /// One lane of the `policy_predictions` tests: a `policy_efe` fixture with both
+    /// novelty flags off, the linear preferences `c` and the observation and action
+    /// sequences that the `policy_efe` tests drive that fixture with, an inference
+    /// mode and a policy depth.
+    struct PredictionLane {
+        label: String,
+        build: PolicyEfeBuilder,
+        c: &'static [&'static [f64]],
+        obs: &'static [&'static [usize]],
+        acts: &'static [usize],
+        state_inference: StateInference,
+        dynamics: bool,
+        depth: usize,
+    }
+
+    /// Both fixtures × {`MeanField`, MMP, MMP + `PrecisionDynamics`} × depth {1, 2}.
+    fn prediction_lanes() -> Vec<PredictionLane> {
+        let mmp = StateInference::MarginalMessagePassing {
+            horizon: 3,
+            iters: 50,
+        };
+        let single: (&str, PolicyEfeBuilder) = ("policy_efe_agent", policy_efe_agent);
+        let multi: (&str, PolicyEfeBuilder) = (
+            "policy_efe_multi_factor_agent",
+            policy_efe_multi_factor_agent,
+        );
+        let mut lanes = Vec::new();
+        for (state_inference, dynamics) in [
+            (StateInference::MeanField, false),
+            (mmp, false),
+            (mmp, true),
+        ] {
+            for depth in [1usize, 2] {
+                let (name, build) = single;
+                lanes.push(PredictionLane {
+                    label: format!(
+                        "[{name} {state_inference:?} dynamics={dynamics} depth={depth}]"
+                    ),
+                    build,
+                    c: &[&[0.7, 0.3]],
+                    obs: &[&[0], &[1], &[1], &[0], &[1], &[0]],
+                    acts: &[1, 0, 1, 1, 0],
+                    state_inference,
+                    dynamics,
+                    depth,
+                });
+                let (name, build) = multi;
+                lanes.push(PredictionLane {
+                    label: format!(
+                        "[{name} {state_inference:?} dynamics={dynamics} depth={depth}]"
+                    ),
+                    build,
+                    c: &[&[0.7, 0.3], &[0.2, 0.3, 0.5]],
+                    obs: &[&[0, 2], &[1, 0], &[1, 1], &[0, 2], &[1, 0], &[0, 1]],
+                    acts: &[3, 0, 2, 1, 3],
+                    state_inference,
+                    dynamics,
+                    depth,
+                });
+            }
+        }
+        lanes
+    }
+
+    /// Builds the lane's agent and calls `check(agent, checkpoint, observations
+    /// processed)` before the first observation and after each observation, with
+    /// the lane's action recorded after each check.
+    fn drive_prediction_lane(
+        lane: &PredictionLane,
+        mut check: impl FnMut(&POMDPAgent, &str, usize),
+    ) -> Result<(), AifError> {
+        let mut agent = (lane.build)(
+            lane.state_inference,
+            lane.dynamics,
+            false,
+            false,
+            lane.depth,
+        )?;
+        check(&agent, "before first observation", 0);
+        for (t, &o) in lane.obs.iter().enumerate() {
+            agent.action_probabilities_multi(o)?;
+            check(&agent, &format!("step {t}"), t + 1);
+            if let Some(&a) = lane.acts.get(t) {
+                agent.record_action(a);
+            }
+        }
+        Ok(())
+    }
+
+    /// Asserts that `got` has the length of `want` and the bits of `want` per entry.
+    fn assert_vector_bits(got: &DVector<f64>, want: &DVector<f64>, what: &str) {
+        assert_eq!(
+            got.len(),
+            want.len(),
+            "{what}: {} entries vs {} expected",
+            got.len(),
+            want.len()
+        );
+        for (k, (g, w)) in got.iter().zip(want.iter()).enumerate() {
+            assert_eq!(
+                g.to_bits(),
+                w.to_bits(),
+                "{what} entry {k}: bits {:#018x} ({g}) vs expected {:#018x} ({w})",
+                g.to_bits(),
+                w.to_bits()
+            );
+        }
+    }
+
+    /// The multi-index of the flat joint control `action` over the controls of
+    /// `b`, factor 0 fastest.
+    fn prediction_controls(action: usize, b: &[Vec<DMatrix<f64>>]) -> Vec<usize> {
+        let mut remainder = action;
+        b.iter()
+            .map(|controls| {
+                let u = remainder % controls.len();
+                remainder /= controls.len();
+                u
+            })
+            .collect()
+    }
+
+    /// The joint of per-factor distributions over the flattened joint state, factor
+    /// 0 fastest: `joint[flat] = Π_f factors[f][s_f]`, the factors multiplied in
+    /// index order.
+    fn prediction_joint(factors: &[DVector<f64>]) -> DVector<f64> {
+        let n_joint: usize = factors.iter().map(DVector::len).product();
+        DVector::from_fn(n_joint, |flat, _| {
+            let mut remainder = flat;
+            let mut product = factors[0][remainder % factors[0].len()];
+            remainder /= factors[0].len();
+            for factor in &factors[1..] {
+                product *= factor[remainder % factor.len()];
+                remainder /= factor.len();
+            }
+            product
+        })
+    }
+
+    #[test]
+    fn test_policy_predictions_pragmatic_matches_policy_efe() -> Result<(), AifError> {
+        for lane in prediction_lanes() {
+            let label = &lane.label;
+            drive_prediction_lane(&lane, |agent, step, _| {
+                let efe = agent.policy_efe();
+                let predictions = agent.policy_predictions();
+                assert_eq!(
+                    predictions.len(),
+                    efe.len(),
+                    "{label} {step}: {} predictions vs {} policy_efe entries",
+                    predictions.len(),
+                    efe.len()
+                );
+                for (i, (p, e)) in predictions.iter().zip(efe.iter()).enumerate() {
+                    let at = format!("{label} {step} policy {i}");
+                    assert_eq!(
+                        p.actions, e.actions,
+                        "{at}: actions {:?} vs policy_efe {:?}",
+                        p.actions, e.actions
+                    );
+                    assert_eq!(
+                        (p.states.len(), p.outcomes.len()),
+                        (lane.depth, lane.depth),
+                        "{at}: {} state steps and {} outcome steps vs depth {}",
+                        p.states.len(),
+                        p.outcomes.len(),
+                        lane.depth
+                    );
+                    assert_eq!(
+                        p.start.len(),
+                        agent.n_factors(),
+                        "{at}: start has {} factors vs {}",
+                        p.start.len(),
+                        agent.n_factors()
+                    );
+                    let mut pragmatic = 0.0;
+                    for (tau, (states, outcomes)) in p.states.iter().zip(&p.outcomes).enumerate() {
+                        assert_eq!(
+                            (states.len(), outcomes.len()),
+                            (agent.n_factors(), agent.n_modalities()),
+                            "{at} step {tau}: {} factors and {} modalities vs {} and {}",
+                            states.len(),
+                            outcomes.len(),
+                            agent.n_factors(),
+                            agent.n_modalities()
+                        );
+                        assert_eq!(
+                            outcomes.len(),
+                            lane.c.len(),
+                            "{at} step {tau}: {} modalities vs {} preference vectors",
+                            outcomes.len(),
+                            lane.c.len()
+                        );
+                        let mut step_pragmatic = 0.0;
+                        for (m, (qo, c)) in outcomes.iter().zip(lane.c).enumerate() {
+                            assert_eq!(
+                                qo.len(),
+                                c.len(),
+                                "{at} step {tau} modality {m}: {} outcomes vs {} preferences",
+                                qo.len(),
+                                c.len()
+                            );
+                            step_pragmatic += qo
+                                .iter()
+                                .zip(c.iter())
+                                .map(|(&qo_i, &c_i)| qo_i * c_i.ln())
+                                .sum::<f64>();
+                        }
+                        pragmatic += step_pragmatic;
+                    }
+                    assert_eq!(
+                        pragmatic.to_bits(),
+                        e.pragmatic.to_bits(),
+                        "{at}: Σ outcomes·ln C bits {:#018x} ({pragmatic}) vs policy_efe pragmatic \
+                         {:#018x} ({})",
+                        pragmatic.to_bits(),
+                        e.pragmatic.to_bits(),
+                        e.pragmatic
+                    );
+                }
+            })?;
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn test_policy_predictions_steps_follow_model() -> Result<(), AifError> {
+        for lane in prediction_lanes() {
+            let label = &lane.label;
+            let mut start_diff = 0.0f64;
+            drive_prediction_lane(&lane, |agent, step, n_obs_seen| {
+                let predictions = agent.policy_predictions();
+                let n_policies: usize =
+                    std::iter::repeat_n(agent.n_actions(), lane.depth).product();
+                assert_eq!(
+                    predictions.len(),
+                    n_policies,
+                    "{label} {step}: {} predictions vs {n_policies} policies",
+                    predictions.len()
+                );
+                let a = agent.observation_model();
+                let b = agent.transition_model();
+                let live =
+                    agent.precision_dynamics.is_some() && agent.cached_policy_posterior.is_some();
+                let w = agent.mmp_obs_hist.len();
+                for (i, p) in predictions.iter().enumerate() {
+                    let at = format!("{label} {step} policy {i}");
+                    let want_start: &[DVector<f64>] = if live {
+                        &agent.mmp_policy_traj[i][w - 1]
+                    } else {
+                        agent.state_beliefs()
+                    };
+                    assert_eq!(
+                        p.start.len(),
+                        want_start.len(),
+                        "{at}: start has {} factors vs {} (per-policy node: {live})",
+                        p.start.len(),
+                        want_start.len()
+                    );
+                    for (f, (got, want)) in p.start.iter().zip(want_start).enumerate() {
+                        assert_vector_bits(
+                            got,
+                            want,
+                            &format!("{at}: start[{f}] (per-policy node: {live})"),
+                        );
+                    }
+                    if n_obs_seen > 0 {
+                        for (got, shared) in p.start.iter().zip(agent.state_beliefs()) {
+                            start_diff = start_diff.max((got - shared).amax());
+                        }
+                    }
+                    let mut prev = &p.start;
+                    for (tau, &action) in p.actions.iter().enumerate() {
+                        let u = prediction_controls(action, b);
+                        for f in 0..agent.n_factors() {
+                            assert_vector_bits(
+                                &p.states[tau][f],
+                                &(&b[f][u[f]] * &prev[f]),
+                                &format!("{at}: states[{tau}][{f}] vs B[{f}][{}]·prev", u[f]),
+                            );
+                        }
+                        let joint = prediction_joint(&p.states[tau]);
+                        for m in 0..agent.n_modalities() {
+                            assert_vector_bits(
+                                &p.outcomes[tau][m],
+                                &(&a[m] * &joint),
+                                &format!(
+                                    "{at}: outcomes[{tau}][{m}] vs A[{m}]·joint(states[{tau}])"
+                                ),
+                            );
+                        }
+                        prev = &p.states[tau];
+                    }
+                }
+            })?;
+            if lane.dynamics {
+                assert!(
+                    start_diff > 1e-6,
+                    "{label}: after the first observation, start differs from state_beliefs() by \
+                     {start_diff} at most (expected above 1e-6)"
+                );
+            }
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn test_policy_predictions_after_reset_window() -> Result<(), AifError> {
+        let obs: [&[usize]; 3] = [&[0], &[1], &[1]];
+        let acts = [1usize, 0];
+        for depth in [1usize, 2] {
+            let label = format!("[policy_efe_agent MMP+PrecisionDynamics depth={depth}]");
+            let mut agent = policy_efe_agent(
+                StateInference::MarginalMessagePassing {
+                    horizon: 3,
+                    iters: 50,
+                },
+                true,
+                false,
+                false,
+                depth,
+            )?;
+            for (t, &o) in obs.iter().enumerate() {
+                agent.action_probabilities_multi(o)?;
+                if let Some(&a) = acts.get(t) {
+                    agent.record_action(a);
+                }
+            }
+            assert!(
+                agent.cached_policy_posterior.is_some(),
+                "{label} before reset_window: the cached policy posterior is None after {} \
+                 observations",
+                obs.len()
+            );
+
+            agent.reset_window();
+            let predictions = agent.policy_predictions();
+            let n_policies: usize = std::iter::repeat_n(agent.n_actions(), depth).product();
+            assert_eq!(
+                predictions.len(),
+                n_policies,
+                "{label} after reset_window: {} predictions vs {n_policies} policies",
+                predictions.len()
+            );
+            let b = agent.transition_model();
+            for (i, p) in predictions.iter().enumerate() {
+                let at = format!("{label} after reset_window policy {i}");
+                assert_eq!(
+                    p.start.len(),
+                    agent.state_beliefs().len(),
+                    "{at}: start has {} factors vs {}",
+                    p.start.len(),
+                    agent.state_beliefs().len()
+                );
+                for (f, (got, want)) in p.start.iter().zip(agent.state_beliefs()).enumerate() {
+                    assert_vector_bits(got, want, &format!("{at}: start[{f}] vs state_beliefs()"));
+                }
+                let u = prediction_controls(p.actions[0], b);
+                for f in 0..agent.n_factors() {
+                    assert_vector_bits(
+                        &p.states[0][f],
+                        &(&b[f][u[f]] * &p.start[f]),
+                        &format!("{at}: states[0][{f}] vs B[{f}][{}]·start", u[f]),
+                    );
+                }
+            }
         }
         Ok(())
     }
