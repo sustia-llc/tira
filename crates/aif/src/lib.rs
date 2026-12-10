@@ -29,7 +29,7 @@ mod topology;
 
 pub use agent::{
     Agent, AgentParams, CopyAgent, GenerativeModel, InternalAgent, POMDPAgent,
-    ParameterFreeEnergies, PolicyEfe, PrecisionDynamics, StateInference,
+    ParameterFreeEnergies, PolicyEfe, PolicyPrediction, PrecisionDynamics, StateInference,
 };
 pub use coalition::{
     AgentId, CoalitionHistory, CompatibilityBeliefs, ObsPrecisionParams, TrustBeliefs,
