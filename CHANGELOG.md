@@ -14,7 +14,7 @@ Engine release for the per-step prediction read (#62). Additive: `efe_step`'s va
   each step, `[step][factor]`) and `outcomes` (the predicted observation distribution
   of each modality at each step, `[step][modality]`). The outcomes are the vectors
   `policy_efe()` scores: its `pragmatic` is `Σ_step Σ_modality outcomes · ln C` over
-  them. The start belief follows the rule of `policy_efe()`: under
+  them, with each entry of `C` floored at `1e-10` before the log. The start belief follows the rule of `policy_efe()`: under
   `PrecisionDynamics`, once the current window's γ/β loop has run, each policy's own
   smoothed current-node belief; otherwise the shared current belief.
 - The private `efe_step_components` takes an optional sink for the per-modality
